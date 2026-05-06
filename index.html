@@ -412,12 +412,6 @@ footer{padding:36px 52px;border-top:1px solid rgba(255,255,255,.06);display:flex
 </head>
 <body>
 
-<!-- Netlify hidden forms for detection -->
-<form name="ferrara-quote" data-netlify="true" style="display:none">
-  <input name="name"><input name="email"><input name="business">
-  <input name="industry"><input name="package"><input name="budget">
-  <input name="timeline"><textarea name="message"></textarea>
-</form>
 <form name="ferrara-exit-lead" data-netlify="true" style="display:none">
   <input name="email">
 </form>
@@ -841,9 +835,8 @@ footer{padding:36px 52px;border-top:1px solid rgba(255,255,255,.06);display:flex
       <div class="si" id="si-3"><div class="si-n">3</div><span>Budget</span></div>
     </div>
     <div class="fp-bar"><div class="fp-fill" id="fpf" style="width:33%"></div></div>
-    <input type="hidden" name="form-name" value="ferrara-quote">
-    <form id="qform" name="ferrara-quote" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="return handleSubmit(event)">
-    <input name="bot-field" style="display:none">
+    
+    <form id="qform" name="ferrara-quote" method="POST" onsubmit="return handleSubmit(event)">
       <div class="fs act" id="fs-1">
         <div class="f-grid">
           <div class="f-field"><label class="f-label">Your name *</label><input type="text" class="f-inp" name="name" id="fn" placeholder="John Smith" required></div>
@@ -883,7 +876,7 @@ footer{padding:36px 52px;border-top:1px solid rgba(255,255,255,.06);display:flex
         <div class="ss-icon">🎉</div>
         <h3 class="ss-h">Quote request received!</h3>
         <p class="ss-p">We'll send your custom quote within 24 hours. Book a free discovery call while you wait.</p>
-        <a href="https://calendly.com/ferrarastudio/discovery" target="_blank" class="ss-cal">📅 Book a free call with our team →</a>
+        <a href="https://calendly.com/ferrarastudio" target="_blank" class="ss-cal">📅 Book a free call with our team →</a>
       </div>
     </form>
   </div>
@@ -1203,57 +1196,73 @@ function setBudget(btn,val){document.querySelectorAll('.bchip').forEach(b=>b.cla
 
 function handleSubmit(e){
   e.preventDefault();
-  const fd=new FormData(document.getElementById('qform'));
-  const lead={
-    name:fd.get('name')||'',
-    email:fd.get('email')||'',
-    business:fd.get('business')||'',
-    industry:fd.get('industry')||'',
-    package:fd.get('package')||'',
-    budget:fd.get('budget')||'',
-    timeline:fd.get('timeline')||'',
-    message:fd.get('message')||'',
-    source:'main-form',
-    timestamp:new Date().toLocaleString()
+  const fd = new FormData(document.getElementById('qform'));
+  const lead = {
+    name:     fd.get('name')     || '',
+    email:    fd.get('email')    || '',
+    business: fd.get('business') || '',
+    industry: fd.get('industry') || '',
+    package:  fd.get('package')  || '',
+    budget:   fd.get('budget')   || '',
+    timeline: fd.get('timeline') || '',
+    message:  fd.get('message')  || '',
+    source:   'main-form',
+    timestamp: new Date().toLocaleString()
   };
   saveLead(lead);
 
-  // 1. Submit to Netlify Forms (emails ferrarasimon11@gmail.com automatically)
-  fetch('/', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body: new URLSearchParams({
-      'form-name': 'ferrara-quote',
-      'name': lead.name, 'email': lead.email, 'business': lead.business,
-      'industry': lead.industry, 'package': lead.package,
-      'budget': lead.budget, 'timeline': lead.timeline, 'message': lead.message
-    }).toString()
-  }).catch(()=>{});
+  // ── 1. Web3Forms (works on GitHub Pages — replace with your API key) ──
+  const WEB3_KEY = '9510932d-e257-404f-a977-722cfede5590'; // ← Pegá tu key de web3forms.com
+  fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      access_key: WEB3_KEY,
+      subject: '🔥 New lead — Ferrara Studio: ' + lead.name,
+      from_name: 'Ferrara Studio Form',
+      name:     lead.name,
+      email:    lead.email,
+      business: lead.business,
+      industry: lead.industry,
+      package:  lead.package,
+      budget:   lead.budget,
+      timeline: lead.timeline,
+      message:  lead.message || '—',
+    })
+  })
+  .then(r => r.json())
+  .then(data => { if(data.success) console.log('Web3Forms: email sent ✅'); })
+  .catch(() => {
+    // ── 1b. Fallback: Formspree (si Web3Forms falla) ──
+    const FORMSPREE_ID = 'YOUR_FORMSPREE_ID'; // ← Pegá tu ID de formspree.io
+    if(!FORMSPREE_ID.includes('YOUR')) {
+      fetch('https://formspree.io/f/' + FORMSPREE_ID, {
+        method: 'POST', body: fd, headers: { Accept: 'application/json' }
+      }).catch(() => {});
+    }
+  });
 
-  // 2. WhatsApp notification to +393337970005
-  const waMsg = encodeURIComponent(
+  // ── 2. WhatsApp notification to +393337970005 ──
+  const msg = encodeURIComponent(
     '🔥 *NEW LEAD — Ferrara Studio*\n\n' +
-    '👤 Name: ' + lead.name + '\n' +
-    '📧 Email: ' + lead.email + '\n' +
+    '👤 Name: '     + lead.name     + '\n' +
+    '📧 Email: '    + lead.email    + '\n' +
     '🏢 Business: ' + lead.business + '\n' +
     '🏭 Industry: ' + lead.industry + '\n' +
-    '📦 Package: ' + lead.package + '\n' +
-    '💰 Budget: ' + lead.budget + '\n' +
+    '📦 Package: '  + lead.package  + '\n' +
+    '💰 Budget: '   + lead.budget   + '\n' +
     '📅 Timeline: ' + lead.timeline + '\n' +
-    '💬 Message: ' + (lead.message || '—') + '\n\n' +
+    '💬 Message: '  + (lead.message || '—') + '\n\n' +
     '⏰ ' + lead.timestamp
   );
-  // Open WhatsApp in background (silent notification)
-  const waLink = 'https://wa.me/393337970005?text=' + waMsg;
-  const waFrame = document.createElement('a');
-  waFrame.href = waLink; waFrame.target = '_blank'; waFrame.style.display = 'none';
-  document.body.appendChild(waFrame); waFrame.click();
-  setTimeout(() => waFrame.remove(), 2000);
+  window.open('https://wa.me/393337970005?text=' + msg, '_blank');
 
-  // 3. Show success screen
-  document.querySelectorAll('.fs').forEach(s=>s.classList.remove('act'));
-  document.getElementById('ss').style.display='block';
-  document.getElementById('step-bar').style.display='none';
-  document.querySelector('.fp-bar').style.display='none';
-  showToast('🎉','Quote received!','Simon will contact you in 24 hours','Just now');
+  // ── 3. Show success ──
+  document.querySelectorAll('.fs').forEach(s => s.classList.remove('act'));
+  document.getElementById('ss').style.display = 'block';
+  document.getElementById('step-bar').style.display = 'none';
+  document.querySelector('.fp-bar').style.display = 'none';
+  showToast('🎉', 'Quote received!', 'Simon will contact you in 24 hours', 'Just now');
   return false;
 }
 
@@ -1302,7 +1311,12 @@ function submitExit(){
   const a=Object.assign(document.createElement('a'),{href:'https://wa.me/393337970005?text='+waMsg,target:'_blank',style:'display:none'});
   document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),2000);
   // Netlify
-  fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'ferrara-exit-lead','email':email}).toString()}).catch(()=>{});
+  // Web3Forms exit popup lead
+  const WEB3_KEY2 = '9510932d-e257-404f-a977-722cfede5590';
+  fetch('https://api.web3forms.com/submit',{
+    method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({access_key:WEB3_KEY2,subject:'💡 Exit popup lead — Ferrara Studio',from_name:'Ferrara Studio',email:email,message:'Exit popup — 20% off claim'})
+  }).catch(()=>{});
   document.getElementById('exit-mod').innerHTML='<div style="padding:20px 0;text-align:center"><div style="font-size:48px;margin-bottom:16px">🎉</div><h2 style="font-family:Instrument Serif,serif;font-size:28px;color:#fff;margin-bottom:12px">You\'re in!</h2><p style="color:rgba(255,255,255,.4);font-size:15px;line-height:1.65">Your 20% discount code is on its way. Keep an eye on your inbox.</p><button class="btn-lime" onclick="closeExit()" style="border:none;cursor:none;border-radius:4px;padding:13px 28px;margin-top:24px;font-size:15px">Close</button></div>';
 }
 
